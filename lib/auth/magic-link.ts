@@ -3,6 +3,7 @@ import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import { getSiteConfig } from "@/lib/config/site";
 import type { Database } from "@/lib/db/client";
 import { domains, entitlements, inboxes, loginTokens, sessions, transactions, usedAddresses, users, type User } from "@/lib/db/schema";
+import { ensureEntitlement, sessionHasEntitlement } from "@/lib/domain/entitlements";
 import { renderEmail, sendTransactionalEmail } from "@/lib/resend";
 import { randomToken, sha256Hex } from "@/lib/security/crypto";
 import { HttpError } from "@/lib/security/request";
@@ -89,23 +90,47 @@ export async function sendPurchaseClaimLink(db: Database, input: { email: string
   });
 }
 
-/**
- * Aperçu d'un jeton valide SANS le consommer : la page de confirmation affiche le compte
- * concerné (protection contre la connexion forcée à un compte tiers).
- */
-export async function peekLoginToken(db: Database, token: string, current: CurrentSession | null, now = new Date()) {
+type LoginToken = typeof loginTokens.$inferSelect;
+
+/** Jeton encore utilisable, sans le consommer. */
+async function findValidToken(db: Database, token: string, now: Date): Promise<LoginToken | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const [row] = await db
     .select()
     .from(loginTokens)
     .where(and(eq(loginTokens.tokenHash, sha256Hex(token)), isNull(loginTokens.usedAt), gt(loginTokens.expiresAt, now)))
     .limit(1);
+  return row ?? null;
+}
+
+/**
+ * Vrai si le navigateur anonyme courant est celui qui a demandé le lien, ou celui qui a
+ * effectué l'achat. Seul ce cas permet de rattacher ses éléments au compte.
+ */
+async function isOriginBrowser(db: Database, row: LoginToken, current: CurrentSession | null): Promise<boolean> {
+  if (!current || current.user) return false;
+  if (row.sessionId === current.session.id) return true;
+  if (row.purpose !== "claim_purchase" || !row.transactionId) return false;
+  const [purchase] = await db
+    .select({ sessionId: transactions.ownerSessionId })
+    .from(transactions)
+    .where(eq(transactions.id, row.transactionId))
+    .limit(1);
+  return purchase?.sessionId === current.session.id;
+}
+
+/**
+ * Aperçu d'un jeton valide SANS le consommer : la page de confirmation affiche le compte
+ * concerné (protection contre la connexion forcée à un compte tiers).
+ */
+export async function peekLoginToken(db: Database, token: string, current: CurrentSession | null, now = new Date()) {
+  const row = await findValidToken(db, token, now);
   if (!row) return null;
   return {
     email: row.email,
     purpose: row.purpose,
-    /** Faux si le lien a été demandé depuis un autre navigateur : rien d'anonyme ne sera rattaché. */
-    sameBrowser: row.sessionId !== null && row.sessionId === current?.session.id,
+    /** Faux si ce n'est pas le navigateur d'origine : rien d'anonyme ne sera rattaché. */
+    sameBrowser: await isOriginBrowser(db, row, current),
   };
 }
 
@@ -140,13 +165,19 @@ async function claimSession(db: Database, sessionId: string, userId: string) {
 }
 
 /** Rattache un achat précis (lien de récupération reçu par e-mail). */
-async function claimTransaction(db: Database, transactionId: string, userId: string) {
+async function claimTransaction(db: Database, transactionId: string, userId: string, now: Date) {
   await db.transaction(async (tx) => {
-    await tx.update(transactions).set({ ownerSessionId: null, ownerUserId: userId }).where(eq(transactions.id, transactionId));
+    const [purchase] = await tx
+      .update(transactions)
+      .set({ ownerSessionId: null, ownerUserId: userId })
+      .where(eq(transactions.id, transactionId))
+      .returning();
     await tx
       .update(entitlements)
       .set({ ownerSessionId: null, ownerUserId: userId })
       .where(eq(entitlements.sourceTransactionId, transactionId));
+    // Droit perdu avec la session d'achat : recréé sur la période d'origine uniquement.
+    if (purchase) await ensureEntitlement(tx, purchase, now);
   });
 }
 
@@ -160,18 +191,28 @@ export async function completeLogin(
   current: CurrentSession | null,
   now = new Date(),
 ): Promise<{ user: User; sessionToken: string }> {
+  const invalid = () => new HttpError(400, "invalid_token", "Lien invalide, expiré ou déjà utilisé. Demandez un nouveau lien.");
+  const pending = await findValidToken(db, token, now);
+  if (!pending) throw invalid();
+  const fromOrigin = await isOriginBrowser(db, pending, current);
+  // La connexion remplacerait le cookie : un pass anonyme d'un autre navigateur serait perdu.
+  if (current && !current.user && !fromOrigin && (await sessionHasEntitlement(db, current.session.id, now))) {
+    throw new HttpError(
+      409,
+      "purchase_would_be_lost",
+      "Ce navigateur détient un pass actif. Pour ne pas le perdre, demandez le lien de connexion depuis ce navigateur.",
+    );
+  }
   const row = await consumeToken(db, token, now);
-  if (!row) throw new HttpError(400, "invalid_token", "Lien invalide, expiré ou déjà utilisé. Demandez un nouveau lien.");
+  if (!row) throw invalid();
 
   await db.insert(users).values({ email: row.email }).onConflictDoNothing({ target: users.email });
   const [user] = await db.select().from(users).where(eq(users.email, row.email)).limit(1);
   if (user.status !== "active") throw new HttpError(403, "account_suspended", "Ce compte est suspendu.");
 
-  if (current && !current.user && row.sessionId === current.session.id) {
-    await claimSession(db, current.session.id, user.id);
-  }
+  if (current && fromOrigin) await claimSession(db, current.session.id, user.id);
   if (row.purpose === "claim_purchase" && row.transactionId) {
-    await claimTransaction(db, row.transactionId, user.id);
+    await claimTransaction(db, row.transactionId, user.id, now);
   }
 
   // Nouvelle session (rotation) : l'ancienne est révoquée.

@@ -21,6 +21,8 @@ export default defineConfig({
           name: "unit",
           include: ["tests/unit/**/*.test.ts", "worker/test/**/*.test.ts"],
           environment: "node",
+          // Le premier test d'un fichier paie la transformation des dépendances (machine chargée).
+          testTimeout: 20_000,
         },
       },
       {

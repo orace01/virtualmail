@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { assertActive, createSession, getCurrentSession, setSessionCookie } from "@/lib/auth/session";
+import { getOrCreateSession } from "@/lib/auth/guards";
+import { assertActive, getCurrentSession, setSessionCookie } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import { CREATE_INBOX_ERRORS, createInbox, listDomains, listInboxes } from "@/lib/domain/inboxes";
 import { FREE_PLAN, TIER_LABELS, getActivePlan, type ActivePlan } from "@/lib/domain/plan";
 import { handleRouteError, json, jsonError } from "@/lib/http";
-import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { assertSameOrigin, getClientIp, hashIp, readJson } from "@/lib/security/request";
 
 const createSchema = z.strictObject({
@@ -55,16 +55,7 @@ export async function POST(request: Request) {
     const db = getDb();
     const ipHash = hashIp(getClientIp(request));
 
-    let current = await getCurrentSession(db, request);
-    let newToken: string | null = null;
-    if (!current) {
-      const limit = await consumeRateLimit(db, `session:create:ip:${ipHash}`, 20, 3600);
-      if (!limit.allowed) return jsonError(429, "rate_limited", "Trop de requêtes. Réessayez plus tard.");
-      const created = await createSession(db, null);
-      newToken = created.token;
-      current = { session: created.session, user: null, owner: { kind: "session", sessionId: created.session.id } };
-    }
-    assertActive(current);
+    const { current, newToken } = await getOrCreateSession(db, request, ipHash);
 
     const plan = await getActivePlan(db, current.owner);
     const result = await createInbox(db, {

@@ -121,8 +121,8 @@ export function VerifyLogin() {
           )}
           {preview.purpose === "login" && !preview.sameBrowser && (
             <p className="text-sm text-muted">
-              Ce lien a été demandé depuis un autre navigateur : seul ce navigateur sera connecté, rien n&apos;y sera
-              transféré.
+              Ce lien a été demandé depuis un autre navigateur : rien n&apos;y sera transféré, et les adresses anonymes
+              créées ici ne seront plus accessibles.
             </p>
           )}
           {preview.alreadySignedInAs && preview.alreadySignedInAs !== preview.email && (

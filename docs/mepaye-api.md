@@ -159,14 +159,15 @@ La doc indique une commission Mepaye de 5 %, avec versement des fonds sur le wal
 | M13 | Durée de validité d'une `Idempotency-Key`. | Aucun : VirtualMail génère une clé unique par transaction. | — |
 | M14 | Secret du webhook : généré par Mepaye ou choisi ? Format ? | Configuration de `MEPAYE_WEBHOOK_SECRET`. | Tableau de bord. |
 | M15 | Adresses IP d'origine des webhooks. | Pas de liste d'IP autorisées possible : la signature reste la seule protection. | — |
+| M17 | **Format de la réponse de recherche** (`?idempotency_key=`, `?external_reference=`) : aucun exemple publié (une note évoque `data[0]`). | Aucun : VirtualMail n'utilise pas la recherche. Un acheteur ne reçoit le lien de paiement qu'après enregistrement de l'`id`, et un webhook peut aussi être rapproché par `externalReference`. | Observation en mode test. |
 | M16 | Incohérences de la doc : coquille « test_et_ live », exemple de signature tronqué (`sha256=2f1a…c9`). L'API Produits utilise un autre format d'erreur et d'autres statuts (`awaiting_payment`, `completed`, `failed`, `abandoned`). | Aucun : l'API Produits n'est pas utilisée. | — |
 
 ---
 
 ## 3. Utilisation prévue dans VirtualMail
 
-1. **Création.** VirtualMail crée une `transaction` locale en `pending`, avec deux identifiants : `idempotency_key` (UUID v4) et `external_reference` (`VM-<uuid>`). Puis il appelle `POST /payments` avec `Idempotency-Key` = `idempotency_key`.
-2. Il enregistre l'`id` Mepaye, vérifie que l'hôte de `payment_url` est bien `pay.mepaye.com`, puis redirige.
+1. **Création.** VirtualMail crée une `transaction` locale en `created`, avec deux identifiants : `idempotency_key` (UUID v4) et `external_reference` (`VM-<uuid>`). Puis il appelle `POST /payments` avec `Idempotency-Key` = `idempotency_key`.
+2. Il enregistre l'`id` Mepaye (la transaction passe en `pending`), vérifie que l'hôte de `payment_url` est bien `pay.mepaye.com`, puis redirige. En cas d'échec de l'appel, la transaction passe en `failed` : l'acheteur n'a pas reçu de lien et ne peut donc pas avoir payé.
 3. **Retour navigateur** (`success_url`) : la page n'active rien. Elle déclenche une vérification serveur par `GET /payments/{id}`.
 4. **Webhook** : signature vérifiée sur le corps brut, puis dédoublonnage sur `X-Mepaye-Delivery`, puis `GET /payments/{id}`.
 5. **Activation** uniquement si quatre conditions sont réunies :
@@ -176,4 +177,4 @@ La doc indique une commission Mepaye de 5 %, avec versement des fonds sur le wal
    - `externalReference` égal à celui de la transaction.
 
    L'activation est idempotente : un seul droit par transaction, garanti par une contrainte d'unicité en base.
-6. **Réconciliation** : `/api/cron/check-payments` relit les transactions `pending` de moins de 48 h, en respectant la limite de 100 requêtes par minute.
+6. **Réconciliation** : `/api/cron/check-payments` relit les transactions `pending` de moins de 48 h et, une fois par jour pendant 14 jours, les transactions `paid` (détection d'un remboursement), par lots de 40 au plus pour respecter la limite de 100 requêtes par minute.

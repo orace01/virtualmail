@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch, formatDateTime } from "@/lib/client/api";
+import { formatAmount } from "@/lib/format";
 
 export interface AccountOverview {
   email: string;
@@ -29,10 +30,6 @@ const STATUS_LABELS: Record<string, string> = {
   refunded: "Remboursé",
   expired: "Expiré",
 };
-
-export function formatAmount(amountMinor: number, currency: string): string {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amountMinor / 100);
-}
 
 type LoadState = { kind: "loading" } | { kind: "signed_out" } | { kind: "error"; message: string } | { kind: "ready"; data: AccountOverview };
 
