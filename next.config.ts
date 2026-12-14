@@ -20,7 +20,19 @@ const securityHeaders = [
   ...(isProd ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
 ];
 
+/**
+ * Les fichiers `*.dev.ts` (simulateur d'e-mail) ne sont des routes qu'avec `next dev`.
+ * En build de production, ils ne sont pas reconnus : la route n'existe pas.
+ */
+export const DEV_ONLY_EXTENSIONS = ["dev.ts"];
+const DEFAULT_EXTENSIONS = ["tsx", "ts", "jsx", "js"];
+
+export function pageExtensionsFor(nodeEnv: string | undefined): string[] {
+  return nodeEnv === "development" ? [...DEV_ONLY_EXTENSIONS, ...DEFAULT_EXTENSIONS] : DEFAULT_EXTENSIONS;
+}
+
 const nextConfig: NextConfig = {
+  pageExtensions: pageExtensionsFor(process.env.NODE_ENV),
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

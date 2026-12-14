@@ -168,6 +168,14 @@ export interface AttachmentMeta {
   size: number;
 }
 
+/** Lien extrait à la réception (depuis le HTML d'origine, avant nettoyage). */
+export interface StoredLink {
+  url: string;
+  host: string;
+  likelyAction: boolean;
+  deceptiveText: string | null;
+}
+
 export interface AuthResults {
   spf?: string;
   dkim?: string;
@@ -194,6 +202,7 @@ export const messages = pgTable(
     htmlSanitized: text("html_sanitized"),
     truncated: boolean("truncated").notNull().default(false),
     attachments: jsonb("attachments").$type<AttachmentMeta[]>().notNull().default([]),
+    links: jsonb("links").$type<StoredLink[]>().notNull().default([]),
     authResults: jsonb("auth_results").$type<AuthResults | null>(),
     sizeBytes: integer("size_bytes").notNull(),
     readAt: tstz("read_at"),
