@@ -1,0 +1,19 @@
+// Configuration du Cloudflare Email Worker. Rien n'est déployé tant que `pnpm --filter virtualmail-email-worker deploy`
+// n'est pas lancé par le propriétaire du compte Cloudflare (voir worker/README.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "virtualmail-email-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // URL publique de l'application (https). À remplacer avant le déploiement.
+    "APP_URL": "https://exemple.invalid",
+    // Taille maximale acceptée avant analyse (5 Mio) ; au-delà : rejet SMTP permanent.
+    "MAX_MESSAGE_BYTES": "5242880"
+  },
+  // Secrets à définir avec `wrangler secret put` (jamais ici) : INBOUND_WEBHOOK_SECRET, CRON_SECRET
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
+}

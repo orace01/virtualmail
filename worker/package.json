@@ -1,0 +1,19 @@
+{
+  "name": "virtualmail-email-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloudflare Email Worker : re\u00e7oit les e-mails des domaines de bo\u00eetes et les transmet \u00e0 l'application (contrat v1).",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:check": "WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir dist",
+    "deploy": "WRANGLER_SEND_METRICS=false wrangler deploy"
+  },
+  "dependencies": {
+    "postal-mime": "^4.2.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.173.1"
+  }
+}

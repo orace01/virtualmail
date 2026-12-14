@@ -1,6 +1,6 @@
 # Cloudflare Email Worker ↔ VirtualMail : document de travail
 
-> **Statut : brouillon.** La section 1 reprend la documentation officielle de Cloudflare. La section 2 décrit un **contrat défini par VirtualMail**, que Cloudflare n'impose pas et qu'il faudra valider. La section 4 liste ce qui reste à confirmer.
+> **Statut : contrat v1 implémenté** dans `worker/` et dans `POST /api/webhooks/inbound`, et vérifié par un test de contrat (`worker/test`). La section 1 reprend la documentation officielle de Cloudflare ; la section 2 est un **contrat défini par VirtualMail**, et non par Cloudflare. Les points de la section 4 restent à confirmer lors du premier déploiement.
 
 - **Sources consultées le 2026-12-15** :
   - <https://developers.cloudflare.com/email-service/api/route-emails/email-handler/> (anciennement `/email-routing/email-workers/runtime-api/`)
