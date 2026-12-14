@@ -121,3 +121,8 @@ export function getClientIp(request: Request): string {
 export function hashIp(ip: string): string {
   return hmacSha256Hex(requireEnv("HASH_SECRET"), `ip:${ip}`).slice(0, 32);
 }
+
+/** Pseudonyme stable d'un identifiant (ex. e-mail) pour les compteurs : jamais la valeur en clair. */
+export function hashIdentifier(kind: string, value: string): string {
+  return hmacSha256Hex(requireEnv("HASH_SECRET"), `${kind}:${value}`).slice(0, 32);
+}
