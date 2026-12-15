@@ -18,7 +18,7 @@ export function jsonError(status: number, code: string, message: string, headers
 
 /** Traduit une exception en réponse HTTP sans divulguer de détail interne. */
 export function handleRouteError(err: unknown, route: string) {
-  if (err instanceof HttpError) return jsonError(err.status, err.code, err.message);
+  if (err instanceof HttpError) return jsonError(err.status, err.code, err.message, err.headers);
   if (err instanceof ZodError) {
     const fields = [...new Set(err.issues.map((i) => i.path.join(".") || "(racine)"))].slice(0, 10);
     return jsonError(422, "invalid_request", `Requête invalide : ${fields.join(", ")}.`);

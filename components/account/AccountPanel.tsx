@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, apiFetch, formatDateTime } from "@/lib/client/api";
 import { formatAmount } from "@/lib/format";
+import { ApiKeys } from "./ApiKeys";
 
 export interface AccountOverview {
   email: string;
@@ -124,6 +125,8 @@ export function AccountPanel() {
           </Link>
         </p>
       </section>
+
+      <ApiKeys canCreate={data.plan.tier === "pro"} />
 
       <section className={box} aria-labelledby="achats">
         <h2 id="achats" className="text-lg font-semibold">
