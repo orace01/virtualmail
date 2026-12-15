@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Hero } from "@/components/home/Hero";
 import { InboxApp } from "@/components/inbox/InboxApp";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { getSiteConfig } from "@/lib/config/site";
@@ -36,19 +37,12 @@ const QUESTIONS = [
 export default function Home() {
   const site = getSiteConfig();
   return (
-    <main className="flex w-full flex-col gap-24 pb-4 pt-6">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4">
-        <section className="flex flex-col items-center gap-3 text-center">
-          <h1 className="max-w-3xl text-3xl font-extrabold leading-tight sm:text-4xl">
-            Adresse <span className="whitespace-nowrap">e-mail</span> temporaire, <span className="text-accent">sans inscription</span>
-          </h1>
-          <p className="max-w-2xl text-muted">
-            Protégez votre adresse principale du spam et testez les e-mails de vos applications. Tout est supprimé à
-            l&apos;expiration.
-          </p>
-        </section>
-
-        <InboxApp />
+    <main className="flex w-full flex-col gap-24 pb-4">
+      <div>
+        <Hero />
+        <div id="boite" className="mx-auto w-full max-w-6xl px-4">
+          <InboxApp />
+        </div>
       </div>
 
       <section aria-labelledby="atouts" className="mx-auto w-full max-w-6xl px-4">

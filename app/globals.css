@@ -112,3 +112,44 @@
     );
   }
 }
+
+/* Hero : halos rouge et bleu, timbres et soulignement à la main. */
+.hero {
+  background:
+    radial-gradient(40rem 22rem at 12% 0%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(40rem 22rem at 88% 10%, color-mix(in srgb, var(--air) 16%, transparent), transparent 70%);
+}
+
+.stamp {
+  height: 6rem;
+  width: 5rem;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed currentColor;
+  border-radius: 0.5rem;
+  background: var(--surface);
+  outline: 6px solid var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.underline-hand {
+  display: inline-block;
+  padding-bottom: 0.18em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 9C50 3 130 1 197 6' fill='none' stroke='%232b4a9b' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")
+    bottom / 100% 0.22em no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+  .float-late {
+    animation: float 6s ease-in-out -3s infinite;
+  }
+}
+
+@keyframes float {
+  50% {
+    translate: 0 -10px;
+  }
+}
