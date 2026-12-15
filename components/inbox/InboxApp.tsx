@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { Icon } from "@/components/ui/Icon";
 import { ApiError, apiFetch, formatRemaining, formatTime } from "@/lib/client/api";
 import { MessageDetail } from "./MessageDetail";
 import type { InboxView, MessageDetail as Detail, MessageSummary, StateResponse } from "./types";
@@ -154,6 +155,21 @@ export function InboxApp() {
     };
   }, [applyState]);
 
+  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [query, setQuery] = useState("");
+
+  // Première visite : une adresse est prête sans clic. Une seule tentative par chargement de page ;
+  // les quotas du serveur s'appliquent, et le bouton reste disponible en cas de refus.
+  const autoCreated = useRef(false);
+  useEffect(() => {
+    if (!state || autoCreated.current) return;
+    autoCreated.current = true;
+    if (state.inboxes.length > 0) return;
+    apiFetch("/api/inbox", { method: "POST", json: {} })
+      .then(load)
+      .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : "La création a échoué."));
+  }, [state, load]);
+
   const inbox = state?.inboxes.find((i) => i.id === selectedInboxId) ?? null;
   const remaining = inbox && now > 0 ? new Date(inbox.expiresAt).getTime() - now : null;
   const expired = remaining !== null && remaining <= 0;
@@ -222,36 +238,37 @@ export function InboxApp() {
   }
 
   if (!state) {
+    if (notice) {
+      return (
+        <div role="alert" className="card flex flex-col items-center gap-4 p-8 text-center">
+          <p>{notice}</p>
+          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+            Réessayer
+          </button>
+        </div>
+      );
+    }
     return (
-      <div className="rounded-xl border border-border bg-surface p-6 text-muted" aria-busy="true">
+      <div className="card p-6 text-muted" aria-busy="true">
         Chargement de votre boîte…
       </div>
     );
   }
 
   const canCustomize = state.plan.limits.customLocalPart || state.domains.some((d) => d.isPrivate && d.allowed);
+  const lifetime = inbox ? new Date(inbox.expiresAt).getTime() - new Date(inbox.createdAt).getTime() : 0;
+  const unread = messages.filter((m) => !m.read).length;
+  const needle = query.trim().toLowerCase();
+  const visible = messages.filter(
+    (m) =>
+      (filter === "all" || !m.read) &&
+      (!needle || `${m.from.name ?? ""} ${m.from.address ?? ""} ${m.subject ?? ""} ${m.preview}`.toLowerCase().includes(needle)),
+  );
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-4 py-2 text-sm">
-        <p>
-          <strong>Offre {state.plan.label}</strong>
-          <span className="text-muted"> — {describeLimits(state)}</span>
-          {state.plan.endsAt && <span className="text-muted"> · jusqu&apos;au {new Date(state.plan.endsAt).toLocaleString("fr-FR")}</span>}
-        </p>
-        {state.plan.tier === "free" && (
-          <Link href="/tarifs" className="text-accent underline">
-            Voir les offres
-          </Link>
-        )}
-      </div>
-
-      <p aria-live="polite" className="min-h-5 text-sm text-muted">
-        {notice}
-      </p>
-
       {state.inboxes.length > 1 && (
-        <nav aria-label="Vos adresses" className="flex flex-wrap gap-2">
+        <nav aria-label="Vos adresses" className="flex flex-wrap justify-center gap-2">
           {state.inboxes.map((i) => (
             <button
               key={i.id}
@@ -261,8 +278,8 @@ export function InboxApp() {
                 setSelectedInboxId(i.id);
                 setSelectedMessage(null);
               }}
-              className={`max-w-full truncate rounded-md px-3 py-1.5 font-mono text-xs ${
-                i.id === selectedInboxId ? "bg-accent text-black" : "border border-border"
+              className={`max-w-full cursor-pointer truncate rounded-full px-3 py-1.5 font-mono text-xs ${
+                i.id === selectedInboxId ? "bg-foreground text-background" : "border border-border bg-surface"
               }`}
             >
               {i.address}
@@ -271,58 +288,73 @@ export function InboxApp() {
         </nav>
       )}
 
-      <section aria-label="Votre adresse" className="rounded-xl border border-border bg-surface p-5">
-        {inbox ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted">Votre adresse temporaire</p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <output className="break-all font-mono text-lg sm:text-2xl" aria-label="Adresse e-mail">
-                {inbox.address}
-              </output>
-              <CopyButton value={inbox.address} label="Copier l'adresse" copiedLabel="Adresse copiée" />
+      <div className="card overflow-hidden">
+        <div className="airmail" aria-hidden="true" />
+
+        {/* Adresse, copie et compte à rebours */}
+        <section aria-label="Votre adresse">
+          {inbox ? (
+            <div className="flex flex-col gap-5 p-5 sm:p-7 lg:flex-row lg:items-center">
+              <div className="min-w-0 flex-1">
+                <p className="mb-2 flex items-center gap-2 text-sm font-medium text-muted">
+                  <Icon name="mail" className="h-4 w-4 text-air" />
+                  Votre adresse temporaire
+                </p>
+                <output className="block break-all font-mono text-xl font-semibold sm:text-3xl" aria-label="Adresse e-mail">
+                  {inbox.address}
+                </output>
+              </div>
+              <CopyButton value={inbox.address} label="Copier l'adresse" copiedLabel="Adresse copiée" className="px-7 py-3.5 text-base" />
+              <div className="flex items-center justify-center gap-3 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <Icon name="clock" className="h-5 w-5 text-muted" />
+                <div aria-live="off">
+                  <p className="text-xs text-muted">{expired ? "Adresse" : "Expire dans"}</p>
+                  <p className={`font-mono text-2xl font-semibold tabular-nums ${expired ? "text-danger" : ""}`}>
+                    {expired ? "expirée" : remaining === null ? "--:--" : formatRemaining(remaining)}
+                  </p>
+                </div>
+              </div>
             </div>
-            <p className={`text-sm ${expired ? "text-red-300" : "text-muted"}`} aria-live="off">
-              {expired
-                ? "Cette adresse a expiré : ses messages ont été supprimés."
-                : remaining === null
-                  ? "Calcul de l'expiration…"
-                  : `Expire dans ${formatRemaining(remaining)}`}
-            </p>
+          ) : (
+            <div className="flex flex-col items-center gap-4 p-8 text-center">
+              <p className="text-muted">Générez une adresse en un clic. Aucune inscription n&apos;est nécessaire.</p>
+              <button type="button" onClick={createInbox} disabled={busy} className="btn btn-primary px-8 py-4 text-base">
+                {busy ? "Création…" : "Générer mon adresse"}
+              </button>
+            </div>
+          )}
+          <div aria-hidden="true" className="h-[3px] bg-border">
+            <div
+              className="h-full bg-air transition-[width] duration-1000 ease-linear"
+              style={{ width: remaining && remaining > 0 && lifetime ? `${Math.min(100, (remaining / lifetime) * 100)}%` : "0%" }}
+            />
+          </div>
+        </section>
+
+        {/* État et actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/60 px-5 py-3">
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${pollError || expired ? "bg-danger" : "animate-pulse bg-air"}`} />
+            <span aria-live="polite">
+              {notice ?? pollError ?? (expired ? "Les messages de cette adresse ont été supprimés." : "En attente de nouveaux messages")}
+            </span>
+          </p>
+          {inbox && (
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={createInbox}
-                disabled={busy}
-                className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-background disabled:opacity-50"
-              >
+              <button type="button" onClick={createInbox} disabled={busy} className="btn btn-ghost px-4 py-1.5">
+                <Icon name="refresh" className="h-4 w-4" />
                 Nouvelle adresse
               </button>
-              <button
-                type="button"
-                onClick={deleteInbox}
-                disabled={busy}
-                className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-background disabled:opacity-50"
-              >
+              <button type="button" onClick={deleteInbox} disabled={busy} className="btn btn-ghost px-4 py-1.5">
+                <Icon name="trash" className="h-4 w-4" />
                 Supprimer maintenant
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-start gap-3">
-            <p className="text-muted">Générez une adresse en un clic. Aucune inscription n&apos;est nécessaire.</p>
-            <button
-              type="button"
-              onClick={createInbox}
-              disabled={busy}
-              className="rounded-md bg-accent px-4 py-2 font-medium text-black hover:brightness-110 disabled:opacity-50"
-            >
-              {busy ? "Création…" : "Générer mon adresse"}
-            </button>
-          </div>
-        )}
+          )}
+        </div>
 
         {canCustomize && (
-          <details className="mt-4 text-sm">
+          <details className="border-b border-border px-5 py-3 text-sm">
             <summary className="cursor-pointer text-muted">Choisir le nom ou le domaine</summary>
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
               {state.plan.limits.customLocalPart && (
@@ -333,18 +365,14 @@ export function InboxApp() {
                     onChange={(e) => setLocalPart(e.target.value)}
                     maxLength={40}
                     pattern="[a-z0-9._\-]{3,40}"
-                    className="rounded-md border border-border bg-background px-2 py-1.5 font-mono"
+                    className="field font-mono"
                     placeholder="mon-alias"
                   />
                 </label>
               )}
               <label className="flex flex-col gap-1">
                 <span>Domaine</span>
-                <select
-                  value={domain}
-                  onChange={(e) => setDomain(e.target.value)}
-                  className="rounded-md border border-border bg-background px-2 py-1.5"
-                >
+                <select value={domain} onChange={(e) => setDomain(e.target.value)} className="field">
                   <option value="">Au hasard</option>
                   {state.domains
                     .filter((d) => d.allowed)
@@ -356,87 +384,133 @@ export function InboxApp() {
                     ))}
                 </select>
               </label>
-              <button
-                type="button"
-                onClick={createInbox}
-                disabled={busy}
-                className="rounded-md bg-accent px-3 py-1.5 font-medium text-black disabled:opacity-50"
-              >
+              <button type="button" onClick={createInbox} disabled={busy} className="btn btn-primary">
                 Créer
               </button>
             </div>
           </details>
         )}
-      </section>
 
-      {inbox && !expired && (
-        <section aria-label="Messages reçus" className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className={`flex flex-col gap-2 ${selectedMessage ? "hidden lg:flex" : ""}`}>
-            <div className="flex items-center justify-between">
-              <h2 className="font-medium">Messages ({messages.length})</h2>
-              <span className="text-xs text-muted" aria-live="polite">
-                {pollError ?? "Actualisation automatique"}
-              </span>
+        {/* Boîte de réception : liste à gauche, lecture à droite */}
+        <section aria-label="Messages reçus" className="grid grid-cols-1 lg:min-h-[34rem] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className={`min-w-0 flex-col border-border lg:flex lg:border-r ${selectedMessage ? "hidden" : "flex"}`}>
+            <div className="flex flex-col gap-3 border-b border-border p-4">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Icon name="inbox" className="h-5 w-5 text-air" />
+                Boîte de réception
+                <span className="rounded-full bg-background px-2 py-0.5 font-sans text-xs font-semibold text-muted">{messages.length}</span>
+              </h2>
+              <div role="group" aria-label="Filtrer les messages" className="flex w-fit gap-1 rounded-full border border-border bg-background p-1">
+                {(
+                  [
+                    ["all", "Tous les messages"],
+                    ["unread", "Non lus"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold ${
+                      filter === value ? "bg-surface text-foreground shadow-card" : "text-muted"
+                    }`}
+                  >
+                    {label}
+                    {value === "unread" && unread > 0 && (
+                      <span className="ml-1.5 rounded-full bg-accent px-1.5 text-on-accent">{unread}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+              <label className="field flex items-center gap-2">
+                <Icon name="search" className="h-4 w-4 text-muted" />
+                <span className="sr-only">Chercher dans les messages</span>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Chercher"
+                  className="w-full bg-transparent text-sm outline-none"
+                />
+              </label>
             </div>
-            {messages.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-                En attente de messages… Ils s&apos;afficheront ici automatiquement.
+            {visible.length === 0 ? (
+              <p className="p-8 text-center text-sm text-muted">
+                {messages.length === 0 ? "Aucun message pour le moment. Ils s'afficheront ici automatiquement." : "Aucun message ne correspond."}
               </p>
             ) : (
-              <ul className="flex flex-col gap-2" aria-live="polite">
-                {messages.map((m) => (
-                  <li key={m.id}>
-                    <button
-                      type="button"
-                      onClick={() => openMessage(m.id)}
-                      aria-current={selectedMessage?.id === m.id}
-                      className={`w-full rounded-lg border p-3 text-left transition hover:border-accent ${
-                        selectedMessage?.id === m.id ? "border-accent" : "border-border"
-                      } ${m.read ? "" : "bg-surface"}`}
-                    >
-                      <div className="flex justify-between gap-2 text-xs text-muted">
-                        <span className="truncate">{m.from.name || m.from.address || "Expéditeur inconnu"}</span>
-                        <time dateTime={m.receivedAt}>{formatTime(m.receivedAt)}</time>
-                      </div>
-                      <p className={`truncate ${m.read ? "" : "font-semibold"}`}>
-                        {!m.read && <span className="sr-only">Non lu : </span>}
-                        {m.subject || "(sans objet)"}
-                      </p>
-                      <p className="truncate text-sm text-muted">{m.preview}</p>
-                      {m.codes[0] && (
-                        <p className="mt-1 text-xs">
-                          Code détecté : <span className="font-mono">{m.codes[0]}</span>
-                        </p>
-                      )}
-                      {m.senderWarning === "failed" && <p className="mt-1 text-xs text-red-300">⚠ Expéditeur non authentifié</p>}
-                    </button>
-                  </li>
-                ))}
+              <ul className="max-h-[30rem] overflow-y-auto" aria-live="polite">
+                {visible.map((m) => {
+                  const sender = m.from.name || m.from.address || "Expéditeur inconnu";
+                  return (
+                    <li key={m.id} className="border-b border-border">
+                      <button
+                        type="button"
+                        onClick={() => openMessage(m.id)}
+                        aria-current={selectedMessage?.id === m.id}
+                        className={`flex w-full cursor-pointer gap-3 border-l-4 p-4 text-left transition hover:bg-background ${
+                          selectedMessage?.id === m.id ? "border-l-accent bg-background" : "border-l-transparent"
+                        }`}
+                      >
+                        <span aria-hidden="true" className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-air font-display font-bold text-background">
+                          {sender.charAt(0).toUpperCase()}
+                          {!m.read && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-surface bg-accent" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex justify-between gap-2">
+                            <span className="truncate text-sm font-bold">{sender}</span>
+                            <time dateTime={m.receivedAt} className="shrink-0 text-xs text-muted">
+                              {formatTime(m.receivedAt)}
+                            </time>
+                          </span>
+                          <span className={`block truncate text-sm ${m.read ? "" : "font-semibold"}`}>
+                            {!m.read && <span className="sr-only">Non lu : </span>}
+                            {m.subject || "(sans objet)"}
+                          </span>
+                          <span className="block truncate text-xs text-muted">{m.preview}</span>
+                          {m.codes[0] && (
+                            <span className="mt-1.5 inline-block rounded-md bg-accent/10 px-2 py-0.5 text-xs text-accent">
+                              Code détecté : <span className="font-mono font-semibold">{m.codes[0]}</span>
+                            </span>
+                          )}
+                          {m.senderWarning === "failed" && <span className="block text-xs text-danger">⚠ Expéditeur non authentifié</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
-          <div className={selectedMessage ? "" : "hidden lg:block"}>
+          <div className={`min-w-0 lg:block ${selectedMessage ? "block" : "hidden"}`}>
             {selectedMessage ? (
-              <MessageDetail message={selectedMessage} onClose={() => setSelectedMessage(null)} />
+              <div className="p-5">
+                <MessageDetail message={selectedMessage} onClose={() => setSelectedMessage(null)} />
+              </div>
             ) : (
-              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted">
-                Sélectionnez un message pour l&apos;afficher.
-              </p>
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+                <span className="flex h-20 w-20 -rotate-6 items-center justify-center rounded-2xl border-2 border-dashed border-border text-muted">
+                  <Icon name="mail" className="h-9 w-9" />
+                </span>
+                <p className="font-display text-xl font-bold">Aucun message sélectionné</p>
+                <p className="max-w-xs text-sm text-muted">Sélectionnez un message dans la liste pour afficher son contenu.</p>
+              </div>
             )}
           </div>
         </section>
-      )}
+      </div>
 
       {IS_DEV && inbox && !expired && (
-        <section aria-label="Outils de développement" className="rounded-lg border border-dashed border-amber-500/50 p-3 text-sm">
-          <p className="mb-2 text-amber-200">Développement uniquement : simuler un e-mail entrant</p>
+        <section aria-label="Outils de développement" className="rounded-2xl border border-dashed border-warn/50 p-3 text-sm">
+          <p className="mb-2 text-warn">Développement uniquement : simuler un e-mail entrant</p>
           <div className="flex flex-wrap gap-2">
             {(["code", "html", "phishing"] as const).map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => simulate(preset)}
-                className="rounded-md border border-amber-500/50 px-3 py-1"
+                className="cursor-pointer rounded-full border border-warn/50 px-3 py-1"
               >
                 {preset === "code" ? "Code de vérification" : preset === "html" ? "E-mail HTML" : "Tentative d'hameçonnage"}
               </button>
@@ -445,17 +519,18 @@ export function InboxApp() {
         </section>
       )}
 
-      <aside className="rounded-lg border border-border p-4 text-sm text-muted">
-        <h2 className="mb-1 font-medium text-foreground">Bon à savoir</h2>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>Les messages sont supprimés définitivement à l&apos;expiration de l&apos;adresse.</li>
-          <li>
-            N&apos;utilisez pas une adresse temporaire pour un compte important : vous ne pourrez plus recevoir ses e-mails de
-            récupération.
-          </li>
-          <li>L&apos;envoi de messages depuis ces adresses est impossible. Les images distantes ne sont jamais chargées.</li>
-        </ul>
-      </aside>
+      <p className="text-center text-sm text-muted">
+        <strong className="text-foreground">Offre {state.plan.label}</strong> — {describeLimits(state)}
+        {state.plan.endsAt && <> · jusqu&apos;au {new Date(state.plan.endsAt).toLocaleString("fr-FR")}</>}
+        {state.plan.tier === "free" && (
+          <>
+            {" · "}
+            <Link href="/tarifs" className="text-accent underline">
+              Voir les offres
+            </Link>
+          </>
+        )}
+      </p>
     </div>
   );
 }

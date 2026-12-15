@@ -52,7 +52,7 @@ export function PaymentReturn() {
     };
   }, [reference]);
 
-  const box = "rounded-xl border border-border bg-surface p-5";
+  const box = "card p-5";
 
   if (!reference) return <p className={box}>Référence d&apos;achat absente.</p>;
   if (!purchase) {

@@ -9,7 +9,7 @@ import type { MessageDetail as Detail } from "./types";
 function SenderWarning({ warning, auth }: { warning: Detail["senderWarning"]; auth: Detail["auth"] }) {
   if (warning === "failed") {
     return (
-      <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+      <p role="alert" className="rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
         ⚠ L&apos;authenticité de l&apos;expéditeur a échoué (DMARC : {auth?.dmarc ?? "inconnu"}). Ce message peut être
         une usurpation : ne cliquez sur aucun lien et ne communiquez aucune information.
       </p>
@@ -17,7 +17,7 @@ function SenderWarning({ warning, auth }: { warning: Detail["senderWarning"]; au
   }
   if (warning === "unverified") {
     return (
-      <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+      <p className="rounded-md border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
         L&apos;authenticité de l&apos;expéditeur n&apos;a pas pu être vérifiée. Restez prudent.
       </p>
     );
@@ -44,7 +44,7 @@ export function MessageDetail({ message, onClose }: { message: Detail; onClose: 
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface lg:hidden"
+          className="btn btn-ghost lg:hidden"
         >
           Retour
         </button>
@@ -84,7 +84,7 @@ export function MessageDetail({ message, onClose }: { message: Detail; onClose: 
                   )}
                 </div>
                 {link.deceptiveText && (
-                  <p role="alert" className="text-xs text-red-300">
+                  <p role="alert" className="text-xs text-danger">
                     ⚠ Le texte du lien affiche « {link.deceptiveText} » mais il mène vers « {link.host} ».
                   </p>
                 )}
@@ -109,7 +109,7 @@ export function MessageDetail({ message, onClose }: { message: Detail; onClose: 
             type="button"
             aria-pressed={view === "text"}
             onClick={() => setView("text")}
-            className={`rounded-md px-3 py-1.5 text-sm ${view === "text" ? "bg-accent text-black" : "border border-border"}`}
+            className={`rounded-md px-3 py-1.5 text-sm ${view === "text" ? "bg-accent text-on-accent" : "border border-border"}`}
           >
             Texte
           </button>
@@ -117,7 +117,7 @@ export function MessageDetail({ message, onClose }: { message: Detail; onClose: 
             type="button"
             aria-pressed={view === "html"}
             onClick={() => setView("html")}
-            className={`rounded-md px-3 py-1.5 text-sm ${view === "html" ? "bg-accent text-black" : "border border-border"}`}
+            className={`rounded-md px-3 py-1.5 text-sm ${view === "html" ? "bg-accent text-on-accent" : "border border-border"}`}
           >
             Mise en forme (images distantes bloquées)
           </button>

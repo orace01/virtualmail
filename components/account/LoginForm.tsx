@@ -23,7 +23,7 @@ export function LoginForm() {
 
   if (state === "sent") {
     return (
-      <div role="status" className="rounded-xl border border-border bg-surface p-5">
+      <div role="status" className="card p-5">
         <p className="font-medium">Vérifiez votre boîte de réception.</p>
         <p className="mt-1 text-sm text-muted">
           Si l&apos;adresse est valide, un lien de connexion vient d&apos;être envoyé. Il expire dans 15 minutes et ne
@@ -34,7 +34,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5">
+    <form onSubmit={submit} className="flex flex-col gap-3 card p-5">
       <label htmlFor="email" className="text-sm font-medium">
         Adresse e-mail permanente
       </label>
@@ -46,17 +46,17 @@ export function LoginForm() {
         maxLength={254}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="rounded-md border border-border bg-background px-3 py-2"
+        className="field"
       />
       <button
         type="submit"
         disabled={state === "sending"}
-        className="rounded-md bg-accent px-4 py-2 font-medium text-black hover:brightness-110 disabled:opacity-50"
+        className="btn btn-primary"
       >
         {state === "sending" ? "Envoi…" : "Recevoir un lien de connexion"}
       </button>
       {error && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

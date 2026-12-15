@@ -11,7 +11,7 @@ const CATEGORIES = [
   ["other", "Autre"],
 ] as const;
 
-const field = "rounded-md border border-border bg-background px-3 py-2";
+const field = "field";
 
 export function AbuseForm() {
   const [form, setForm] = useState({ address: "", category: "spam", details: "", email: "" });
@@ -36,14 +36,14 @@ export function AbuseForm() {
 
   if (state === "sent") {
     return (
-      <p role="status" className="rounded-xl border border-border bg-surface p-5">
+      <p role="status" className="card p-5">
         Signalement reçu. Merci.
       </p>
     );
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5">
+    <form onSubmit={submit} className="flex flex-col gap-3 card p-5">
       <label className="flex flex-col gap-1 text-sm">
         Adresse ou domaine concerné
         <input required minLength={3} maxLength={254} value={form.address} onChange={update("address")} className={field} />
@@ -69,12 +69,12 @@ export function AbuseForm() {
       <button
         type="submit"
         disabled={state === "sending"}
-        className="self-start rounded-md bg-accent px-4 py-2 font-medium text-black disabled:opacity-50"
+        className="self-start btn btn-primary"
       >
         {state === "sending" ? "Envoi…" : "Envoyer le signalement"}
       </button>
       {error && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

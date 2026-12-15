@@ -66,7 +66,7 @@ export function VerifyLogin() {
     }
   }
 
-  const box = "rounded-xl border border-border bg-surface p-5";
+  const box = "card p-5";
 
   switch (state.kind) {
     case "loading":
@@ -126,7 +126,7 @@ export function VerifyLogin() {
             </p>
           )}
           {preview.alreadySignedInAs && preview.alreadySignedInAs !== preview.email && (
-            <p className="text-sm text-amber-300">
+            <p className="text-sm text-warn">
               Vous êtes actuellement connecté avec {preview.alreadySignedInAs}. Vous serez déconnecté de ce compte.
             </p>
           )}
@@ -135,7 +135,7 @@ export function VerifyLogin() {
             type="button"
             onClick={confirm}
             disabled={state.kind === "confirming"}
-            className="self-start rounded-md bg-accent px-4 py-2 font-medium text-black hover:brightness-110 disabled:opacity-50"
+            className="self-start btn btn-primary"
           >
             {state.kind === "confirming" ? "Connexion…" : "Confirmer la connexion"}
           </button>

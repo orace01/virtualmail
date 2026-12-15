@@ -80,7 +80,7 @@ export function AccountPanel() {
     }
   }
 
-  const box = "rounded-xl border border-border bg-surface p-5";
+  const box = "card p-5";
 
   if (state.kind === "loading") return <p className={`${box} text-muted`}>Chargement…</p>;
   if (state.kind === "error") return <p role="alert" className={box}>{state.message}</p>;
@@ -170,13 +170,13 @@ export function AccountPanel() {
           type="button"
           onClick={logout}
           disabled={busy}
-          className="mt-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-background disabled:opacity-50"
+          className="mt-2 btn btn-ghost"
         >
           Se déconnecter
         </button>
       </section>
 
-      <section className="rounded-xl border border-red-500/40 p-5" aria-labelledby="suppression">
+      <section className="rounded-2xl border border-danger/40 p-5" aria-labelledby="suppression">
         <h2 id="suppression" className="text-lg font-semibold">
           Supprimer mon compte
         </h2>
@@ -192,14 +192,14 @@ export function AccountPanel() {
             id="confirm-delete"
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
-            className="rounded-md border border-border bg-background px-3 py-1.5"
+            className="field"
             autoComplete="off"
           />
           <button
             type="button"
             onClick={deleteAccount}
             disabled={busy || confirmText !== "SUPPRIMER"}
-            className="rounded-md bg-red-500 px-3 py-1.5 font-medium text-black disabled:opacity-50"
+            className="btn bg-danger text-background"
           >
             Supprimer définitivement
           </button>
@@ -207,7 +207,7 @@ export function AccountPanel() {
       </section>
 
       {actionError && (
-        <p role="alert" className="text-sm text-red-300">
+        <p role="alert" className="text-sm text-danger">
           {actionError}
         </p>
       )}

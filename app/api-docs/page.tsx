@@ -35,7 +35,7 @@ export default function ApiDocsPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-10">
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold">API d&apos;e-mails temporaires</h1>
+        <h1 className="text-4xl font-extrabold">API d&apos;e-mails temporaires</h1>
         <p className="text-muted">
           Créez une adresse, déclenchez l&apos;e-mail depuis votre application, puis lisez le message reçu. Conçue pour
           tester vos propres services. L&apos;API reçoit des e-mails ; elle n&apos;en envoie pas.

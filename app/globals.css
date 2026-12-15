@@ -1,13 +1,35 @@
 @import "tailwindcss";
 
+/* Identité « courrier » : papier chaud, encre, rouge timbre. Clair par défaut, sombre selon le système. */
 :root {
-  color-scheme: dark;
-  --background: #0b0d12;
-  --surface: #131722;
-  --border: #232a3a;
-  --foreground: #e7eaf0;
-  --muted: #9aa3b5;
-  --accent: #5b9dff;
+  color-scheme: light dark;
+  --background: #f6f1e7;
+  --surface: #fffdf8;
+  --border: #ded3bf;
+  --foreground: #1c1a2e;
+  --muted: #625d72;
+  --accent: #c2361b;
+  --on-accent: #ffffff;
+  --air: #2b4a9b;
+  --danger: #a8201a;
+  --warn: #8a5300;
+  --shadow: 0 1px 2px rgb(28 26 46 / 0.06), 0 12px 32px -18px rgb(28 26 46 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14131f;
+    --surface: #1d1c2b;
+    --border: #343248;
+    --foreground: #f3eee3;
+    --muted: #aca6bb;
+    --accent: #ff7a59;
+    --on-accent: #1c0d08;
+    --air: #8aa6f0;
+    --danger: #ff9d94;
+    --warn: #f2bf66;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -20px rgb(0 0 0 / 0.8);
+  }
 }
 
 @theme inline {
@@ -17,17 +39,76 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-air: var(--air);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --shadow-card: var(--shadow);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display-face);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-geist-sans), system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display-face), system-ui, sans-serif;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+@layer components {
+  .card {
+    @apply rounded-2xl border border-border bg-surface shadow-card;
+  }
+
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-default disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:brightness-110;
+  }
+
+  .btn-ghost {
+    @apply border border-border bg-surface text-foreground hover:border-foreground;
+  }
+
+  /* Liste à coches. */
+  .checks li {
+    @apply relative pl-6;
+  }
+  .checks li::before {
+    content: "✓";
+    @apply absolute left-0 font-bold text-accent;
+  }
+
+  .field {
+    @apply rounded-xl border border-border bg-background px-3 py-2;
+  }
+
+  /* Liseré d'enveloppe « par avion ». */
+  .airmail {
+    height: 6px;
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--accent) 0 14px,
+      transparent 14px 22px,
+      var(--air) 22px 36px,
+      transparent 36px 44px
+    );
+  }
 }

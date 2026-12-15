@@ -42,7 +42,7 @@ export function CopyButton({
         setState(ok ? "copied" : "error");
         window.setTimeout(() => setState("idle"), 1800);
       }}
-      className={`inline-flex items-center justify-center rounded-md bg-accent px-3 py-2 text-sm font-medium text-black transition hover:brightness-110 ${className}`}
+      className={`btn btn-primary ${className}`}
     >
       <span aria-live="polite">{state === "copied" ? copiedLabel : state === "error" ? "Échec de la copie" : label}</span>
     </button>

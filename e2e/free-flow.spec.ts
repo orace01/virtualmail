@@ -21,7 +21,6 @@ test("parcours gratuit : créer, recevoir, lire, supprimer", async ({ page, requ
   const errors = watchErrors(page);
 
   await page.goto("/");
-  await page.getByRole("button", { name: "Générer mon adresse" }).click();
   const address = (await page.getByLabel("Adresse e-mail").textContent())!.trim();
   expect(address).toMatch(/@.+\.test$/);
   await expect(page.getByText(/Expire dans/)).toBeVisible();
@@ -35,7 +34,7 @@ test("parcours gratuit : créer, recevoir, lire, supprimer", async ({ page, requ
   }
 
   const list = page.getByRole("region", { name: "Messages reçus" });
-  await expect(list.getByRole("heading", { name: "Messages (2)" })).toBeVisible({ timeout: 15_000 });
+  await expect(list.getByRole("heading", { name: /Boîte de réception\s*2/ })).toBeVisible({ timeout: 15_000 });
   await list.getByRole("button").filter({ hasText: "Code détecté" }).first().click();
   await expect(page.getByRole("region", { name: "Codes détectés" })).toBeVisible();
 

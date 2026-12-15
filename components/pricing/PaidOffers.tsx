@@ -42,10 +42,11 @@ function OfferCard({ offer, account }: { offer: Offer; account: Account | null |
   }
 
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-5">
-      <h3 className="text-lg font-semibold">{offer.name}</h3>
+    <article className={`card flex flex-col gap-3 p-6 ${offer.tier === "pro" ? "border-2 border-air" : ""}`}>
+      {offer.tier === "pro" && <p className="w-fit rounded-full bg-air px-3 py-1 text-xs font-bold text-background">API incluse</p>}
+      <h3 className="text-xl font-bold">{offer.name}</h3>
       <p className={offer.price ? "text-2xl font-semibold" : "text-sm text-muted"}>{offer.price ?? "Prix bientôt disponible"}</p>
-      <ul className="flex flex-col gap-1 text-sm text-muted">
+      <ul className="checks flex flex-col gap-1.5 border-t border-border pt-3 text-sm text-muted">
         {offer.features.map((f) => (
           <li key={f}>{f}</li>
         ))}
@@ -63,7 +64,7 @@ function OfferCard({ offer, account }: { offer: Offer; account: Account | null |
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="w-full rounded-md bg-accent px-4 py-2 font-medium text-black hover:brightness-110"
+              className="w-full rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:brightness-110"
             >
               Choisir
             </button>
@@ -82,7 +83,7 @@ function OfferCard({ offer, account }: { offer: Offer; account: Account | null |
                     maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="rounded-md border border-border bg-background px-2 py-1.5"
+                    className="field"
                   />
                 </>
               )}
@@ -100,12 +101,12 @@ function OfferCard({ offer, account }: { offer: Offer; account: Account | null |
               <button
                 type="submit"
                 disabled={busy || !waiver}
-                className="rounded-md bg-accent px-4 py-2 font-medium text-black disabled:opacity-50"
+                className="btn btn-primary"
               >
                 {busy ? "Redirection…" : `Payer ${offer.price}`}
               </button>
               {error && (
-                <p role="alert" className="text-sm text-red-300">
+                <p role="alert" className="text-sm text-danger">
                   {error}
                 </p>
               )}

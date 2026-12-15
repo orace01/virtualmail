@@ -67,38 +67,38 @@ export default function PricingPage() {
   const free = PLAN_LIMITS.free;
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 py-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold">Tarifs</h1>
+      <header className="flex flex-col items-center gap-3 text-center">
+        <h1 className="text-4xl font-extrabold">Tarifs</h1>
         <p className="max-w-3xl text-muted">
           L&apos;offre gratuite ne demande ni compte ni carte. Les offres payantes sont des périodes prépayées : aucun
           prélèvement automatique.
         </p>
       </header>
 
-      <section aria-labelledby="gratuit" className="rounded-xl border border-border bg-surface p-5">
+      <section aria-labelledby="gratuit" className="card p-5">
         <h2 id="gratuit" className="text-lg font-semibold">
           Gratuit
         </h2>
-        <ul className="mt-2 text-sm text-muted">
+        <ul className="checks mt-3 flex flex-col gap-1.5 text-sm text-muted sm:flex-row sm:gap-8">
           <li>Adresses conservées {formatDuration(free.inboxTtlSeconds)}</li>
           <li>Jusqu&apos;à {free.maxActiveInboxes} adresses actives</li>
           <li>{free.maxMessagesPerInbox} messages par adresse</li>
         </ul>
-        <p className="mt-3 text-sm">
-          <Link href="/" className="text-accent underline">
+        <p className="mt-5 text-sm">
+          <Link href="/" className="btn btn-primary">
             Créer une adresse gratuite
           </Link>
         </p>
       </section>
 
       <section aria-labelledby="payantes" className="flex flex-col gap-4">
-        <h2 id="payantes" className="text-xl font-semibold">
+        <h2 id="payantes" className="mt-4 text-center text-2xl font-extrabold">
           Offres payantes
         </h2>
         <Suspense fallback={<p className="text-sm text-muted">Chargement des offres…</p>}>
           <Offers />
         </Suspense>
-        <p className="max-w-3xl text-sm text-muted">
+        <p className="mx-auto max-w-3xl text-center text-sm text-muted">
           Le paiement est effectué sur la page sécurisée de Mepaye, qui affiche les moyens de paiement disponibles.
           L&apos;offre est activée après confirmation du paiement. Aucune offre n&apos;est remboursable.
         </p>
