@@ -43,6 +43,8 @@ export const envSchema = z
 
     RESEND_API_KEY: secret(1),
     MAIL_FROM: optional(z.string().min(3).max(200)),
+    /** Adresse publique de contact affichée sur le site (facultative tant qu'elle n'existe pas). */
+    CONTACT_EMAIL: optional(z.email()),
   })
   .superRefine((env, ctx) => {
     const url = new URL(env.APP_URL);
