@@ -4,11 +4,32 @@ const isProd = process.env.NODE_ENV === "production";
 
 /**
  * En-têtes de sécurité de base, appliqués à toutes les routes.
- * La Content-Security-Policy (avec nonce) sera ajoutée à l'étape de durcissement.
  * Ne pas passer Referrer-Policy à "no-referrer" : les navigateurs enverraient alors
  * `Origin: null` sur les formulaires, ce qui casserait le contrôle d'origine (CSRF).
  */
+/**
+ * CSP sans nonce : un nonce impose le rendu dynamique de toutes les pages et il est incompatible
+ * avec le prérendu partiel (`cacheComponents`), voir le guide CSP de Next.js. `script-src` garde
+ * donc 'unsafe-inline' ; la défense contre le XSS repose d'abord sur l'échappement de React,
+ * l'assainissement du HTML des e-mails et son affichage dans un cadre `sandbox` sans script.
+ */
+export function contentSecurityPolicy(isDev: boolean): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy(!isProd) },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

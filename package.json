@@ -12,6 +12,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "test:watch": "vitest",
+    "test:e2e": "next build && playwright test",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "setup:env": "node scripts/setup-dev-env.mjs",
     "db:up": "docker compose up -d --wait db",
@@ -20,6 +21,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
     "price:set": "tsx scripts/set-price.ts",
+    "admin": "tsx scripts/admin.ts",
     "db:studio": "drizzle-kit studio",
     "simulate:email": "tsx scripts/simulate-inbound.ts"
   },
@@ -36,6 +38,7 @@
   },
   "devDependencies": {
     "@next/env": "16.5.1",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",

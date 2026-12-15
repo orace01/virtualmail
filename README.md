@@ -3,7 +3,8 @@
 Application web francophone de boîtes de réception temporaires et d'alias e-mail, avec une API pour développeurs.
 Nom et domaine définitifs **non arrêtés** : ils se règlent avec `APP_NAME` et `APP_URL`, et les domaines des boîtes sont en base.
 
-> État : **étape 1/8 (socle)**. Pas encore de parcours utilisateur.
+> État : fonctionnel en local (parcours gratuit, comptes, paiements en mode test simulé, API, pages). **Rien n'est déployé.**
+> Mise en ligne : [docs/lancement.md](docs/lancement.md) · Architecture : [docs/architecture.md](docs/architecture.md) · Mepaye : [docs/mepaye-api.md](docs/mepaye-api.md) · Worker : [worker/README.md](worker/README.md)
 
 ## Prérequis
 
@@ -25,6 +26,23 @@ pnpm dev              # http://localhost:3000
 Pour les clés des prestataires (`MEPAYE_API_KEY`, `RESEND_API_KEY`…), remplis-les **toi-même** dans `.env.local`.
 Ne les colle jamais dans un chat, un ticket ou un commit.
 
+## Essayer le parcours
+
+1. Ouvrir <http://localhost:3000>, générer une adresse.
+2. En bas de la boîte, utiliser les boutons « Développement uniquement » pour recevoir un e-mail simulé, ou :
+   ```bash
+   pnpm simulate:email <adresse>    # passe par le vrai webhook entrant
+   ```
+3. Connexion (`/connexion`) : sans Resend, le lien s'affiche dans la console de `pnpm dev`.
+4. API : la création de clé exige une offre Pro active, donc un paiement test (voir `docs/lancement.md`, étape 6).
+
+## Exploitation
+
+```bash
+pnpm admin                       # aide : signalements, suspensions, domaines
+pnpm price:set <code> <unités> --unites-confirmees
+```
+
 ## Vérifications
 
 ```bash
@@ -34,6 +52,7 @@ pnpm test:integration   # sur la base virtualmail_test, recréée à chaque lanc
 pnpm typecheck
 pnpm lint
 pnpm check              # typecheck + lint + tests
+pnpm test:e2e           # build + Google Chrome (base locale migrée et amorcée)
 pnpm build              # build de production
 ```
 
@@ -49,15 +68,7 @@ Pour utiliser une autre base de test : `TEST_DATABASE_URL=postgres://…/autre_t
 
 ## Organisation
 
-```
-app/            pages et routes (App Router)
-lib/config/     env.ts (variables validées, serveur uniquement), plans.ts (quotas), site.ts
-lib/db/         schema.ts (tables, contraintes, index), client.ts
-drizzle/        migrations SQL versionnées
-scripts/        setup-dev-env.mjs, seed.ts
-tests/          unit/, integration/, setup/
-docs/           références Mepaye et Cloudflare Email Worker
-```
+Voir [docs/architecture.md](docs/architecture.md) : schéma, dossiers, choix de sécurité et limites connues.
 
 ## Règles de sécurité du dépôt
 

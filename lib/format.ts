@@ -15,3 +15,9 @@ export function formatDuration(seconds: number): string {
   if (seconds % 3600 === 0 && seconds >= 3600) return `${seconds / 3600} heure${seconds > 3600 ? "s" : ""}`;
   return `${Math.round(seconds / 60)} minutes`;
 }
+
+/** Date longue, heure de Paris précisée : les clients sont dans plusieurs fuseaux. */
+export function formatDateLong(date: Date): string {
+  const formatted = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Paris" }).format(date);
+  return `${formatted} (heure de Paris)`;
+}

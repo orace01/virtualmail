@@ -300,6 +300,8 @@ export const entitlements = pgTable(
     status: entitlementStatus("status").notNull().default("active"),
     revokedAt: tstz("revoked_at"),
     revokedReason: text("revoked_reason"),
+    /** Rappel de fin de période envoyé (offre Pro, sans reconduction automatique). */
+    reminderSentAt: tstz("reminder_sent_at"),
     createdAt: createdAt(),
   },
   (t) => [
