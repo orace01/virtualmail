@@ -1,0 +1,45 @@
+# Dépendances
+/node_modules
+/worker/node_modules
+/.pnp
+.pnp.*
+
+# Tests
+/coverage
+/test-results
+/playwright-report
+
+# Next.js / build
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# Vercel / Cloudflare Wrangler
+.vercel
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Variables d'environnement : seul .env.example est suivi
+.env
+.env.*
+!.env.example
+
+# Secrets, clés et certificats
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials*.json
+
+# Divers
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
